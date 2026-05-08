@@ -1,23 +1,37 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/cupertino.dart';
 
+import '../../core/app_services.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/widgets/app_card.dart';
-import '../../data/mock/mock_fragments.dart';
+import '../../core/widgets/app_empty_state.dart';
+import '../../core/widgets/app_progress_bar.dart';
 import '../../domain/models/city_fragment.dart';
 import '../../domain/models/city_theme.dart';
 import '../fragment_detail/fragment_detail_page.dart';
 
-class ThemeDexPage extends StatelessWidget {
+class ThemeDexPage extends StatefulWidget {
   final CityTheme theme;
   const ThemeDexPage({super.key, required this.theme});
 
   @override
+  State<ThemeDexPage> createState() => _ThemeDexPageState();
+}
+
+class _ThemeDexPageState extends State<ThemeDexPage> {
+  late Future<List<CityFragment>> _data;
+
+  @override
+  void initState() {
+    super.initState();
+    _data = context.services.fragments.byTheme(widget.theme.id);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final fragments = MockFragments.byTheme(theme.id);
-    final progress = (fragments.length / theme.targetCount).clamp(0.0, 1.0);
+    final theme = widget.theme;
 
     return CupertinoPageScaffold(
       backgroundColor: AppColors.background,
@@ -29,48 +43,73 @@ class ThemeDexPage extends StatelessWidget {
       ),
       child: SafeArea(
         bottom: false,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.lg,
-            AppSpacing.lg,
-            AppSpacing.xxxl,
-          ),
-          children: [
-            _Hero(theme: theme, progress: progress, count: fragments.length),
-            const SizedBox(height: AppSpacing.xl),
-            Text('已收藏 ${fragments.length} 個',
-                style: AppTextStyles.sectionTitle),
-            const SizedBox(height: AppSpacing.md),
-            GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              gridDelegate:
-                  const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 3,
-                mainAxisSpacing: AppSpacing.sm,
-                crossAxisSpacing: AppSpacing.sm,
-                childAspectRatio: 1,
+        child: FutureBuilder<List<CityFragment>>(
+          future: _data,
+          builder: (context, snap) {
+            if (!snap.hasData) {
+              return const Center(child: CupertinoActivityIndicator());
+            }
+            final fragments = snap.data!;
+            final progress =
+                (fragments.length / theme.targetCount).clamp(0.0, 1.0);
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.lg,
+                AppSpacing.lg,
+                AppSpacing.xxxl,
               ),
-              itemCount: theme.targetCount,
-              itemBuilder: (_, i) {
-                if (i < fragments.length) {
-                  return _DexThumb(
-                    fragment: fragments[i],
-                    onTap: () {
-                      Navigator.of(context).push(
-                        CupertinoPageRoute(
-                          builder: (_) =>
-                              FragmentDetailPage(fragment: fragments[i]),
-                        ),
-                      );
+              children: [
+                _Hero(
+                    theme: theme,
+                    progress: progress,
+                    count: fragments.length),
+                const SizedBox(height: AppSpacing.xl),
+                if (fragments.isEmpty)
+                  AppEmptyState(
+                    icon: theme.icon,
+                    iconColor: theme.color,
+                    title: '這個圖鑑還是空的',
+                    body: '出去走走，第一個 ${theme.name} 等你發現。',
+                    actionLabel: '回到收藏',
+                    onAction: () => Navigator.of(context).pop(),
+                  )
+                else ...[
+                  Text('已收藏 ${fragments.length} 個',
+                      style: AppTextStyles.sectionTitle),
+                  const SizedBox(height: AppSpacing.md),
+                  GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 3,
+                      mainAxisSpacing: AppSpacing.sm,
+                      crossAxisSpacing: AppSpacing.sm,
+                      childAspectRatio: 1,
+                    ),
+                    itemCount: theme.targetCount,
+                    itemBuilder: (_, i) {
+                      if (i < fragments.length) {
+                        return _DexThumb(
+                          fragment: fragments[i],
+                          onTap: () {
+                            Navigator.of(context).push(
+                              CupertinoPageRoute(
+                                builder: (_) => FragmentDetailPage(
+                                    fragment: fragments[i]),
+                              ),
+                            );
+                          },
+                        );
+                      }
+                      return _DexLocked(color: theme.color);
                     },
-                  );
-                }
-                return _DexLocked(color: theme.color);
-              },
-            ),
-          ],
+                  ),
+                ],
+              ],
+            );
+          },
         ),
       ),
     );
@@ -134,22 +173,11 @@ class _Hero extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.sm),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(AppRadius.pill),
-            child: Container(
-              height: 6,
-              color: AppColors.surface,
-              child: LayoutBuilder(
-                builder: (_, c) => Row(
-                  children: [
-                    Container(
-                      width: c.maxWidth * progress,
-                      color: theme.color,
-                    ),
-                  ],
-                ),
-              ),
-            ),
+          AppProgressBar(
+            progress: progress,
+            color: theme.color,
+            trackColor: AppColors.surface,
+            height: 6,
           ),
         ],
       ),
