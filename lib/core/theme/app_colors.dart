@@ -31,4 +31,11 @@ class AppColors {
   static const mossGreen = Color(0xFFA9B8A5);
   static const oldSign = Color(0xFFC46A5A);
   static const marketYellow = Color(0xFFE6A15C);
+
+  // Auxiliary palette to break out of the all-beige feel.
+  static const mistBlue = Color(0xFFB6C9D6);
+  static const dawnGreen = Color(0xFFB8C9B0);
+  static const softCoral = Color(0xFFE9B19A);
+  static const lilac = Color(0xFFC9BFD4);
+  static const ink = Color(0xFF2D2620);
 }
