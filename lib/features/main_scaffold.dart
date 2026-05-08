@@ -24,11 +24,42 @@ class _MainScaffoldState extends State<MainScaffold> {
     super.dispose();
   }
 
-  void _onCreatePressed() {
+  void _onCreatePressed({bool quick = false}) {
     Navigator.of(context, rootNavigator: true).push(
       CupertinoPageRoute(
         fullscreenDialog: true,
-        builder: (_) => const CreateFragmentPage(),
+        builder: (_) => CreateFragmentPage(quick: quick),
+      ),
+    );
+  }
+
+  void _onCreateLongPressed() {
+    showCupertinoModalPopup<void>(
+      context: context,
+      builder: (ctx) => CupertinoActionSheet(
+        title: const Text('新增碎片'),
+        message: const Text('要慢慢記，還是先存起來等等再補？'),
+        actions: [
+          CupertinoActionSheetAction(
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              _onCreatePressed();
+            },
+            child: const Text('完整收藏流程'),
+          ),
+          CupertinoActionSheetAction(
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              _onCreatePressed(quick: true);
+            },
+            child: const Text('快速儲存（之後再補）'),
+          ),
+        ],
+        cancelButton: CupertinoActionSheetAction(
+          onPressed: () => Navigator.of(ctx).pop(),
+          isDefaultAction: true,
+          child: const Text('取消'),
+        ),
       ),
     );
   }
@@ -93,7 +124,10 @@ class _MainScaffoldState extends State<MainScaffold> {
         Positioned(
           bottom: 76,
           right: 20,
-          child: _CreateFab(onTap: _onCreatePressed),
+          child: _CreateFab(
+            onTap: _onCreatePressed,
+            onLongPress: _onCreateLongPressed,
+          ),
         ),
       ],
     );
@@ -102,12 +136,14 @@ class _MainScaffoldState extends State<MainScaffold> {
 
 class _CreateFab extends StatelessWidget {
   final VoidCallback onTap;
-  const _CreateFab({required this.onTap});
+  final VoidCallback? onLongPress;
+  const _CreateFab({required this.onTap, this.onLongPress});
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
+      onLongPress: onLongPress,
       child: Container(
         width: 56,
         height: 56,

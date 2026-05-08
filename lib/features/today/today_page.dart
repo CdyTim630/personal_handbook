@@ -1,23 +1,48 @@
 import 'package:flutter/cupertino.dart';
 
+import '../../core/app_services.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_chip.dart';
+import '../../core/widgets/app_progress_bar.dart';
+import '../../core/widgets/app_scaffold.dart';
 import '../../core/widgets/city_fragment_card.dart';
+import '../../core/widgets/city_illustration.dart';
 import '../../core/widgets/section_header.dart';
-import '../../core/widgets/warm_background.dart';
-import '../../data/mock/mock_fragments.dart';
-import '../../data/mock/mock_tasks.dart';
-import '../../data/mock/mock_themes.dart';
-import '../../data/mock/mock_user.dart';
+import '../../domain/models/app_user.dart';
+import '../../domain/models/city_fragment.dart';
 import '../../domain/models/city_task.dart';
+import '../../domain/models/city_theme.dart';
+import '../create_fragment/create_fragment_page.dart';
 import '../fragment_detail/fragment_detail_page.dart';
 
-class TodayPage extends StatelessWidget {
+class TodayPage extends StatefulWidget {
   const TodayPage({super.key});
+
+  @override
+  State<TodayPage> createState() => _TodayPageState();
+}
+
+class _TodayPageState extends State<TodayPage> {
+  late Future<_TodayData> _data;
+
+  @override
+  void initState() {
+    super.initState();
+    _data = _load();
+  }
+
+  Future<_TodayData> _load() async {
+    final s = context.services;
+    final task = await s.tasks.todayTask();
+    final user = await s.users.me();
+    final feed = (await s.fragments.friendsFeed()).take(3).toList();
+    final themes = (await s.themes.all()).take(6).toList();
+    return _TodayData(task: task, user: user, friendFeed: feed, themes: themes);
+  }
 
   String get _greeting {
     final hour = DateTime.now().hour;
@@ -29,59 +54,61 @@ class TodayPage extends StatelessWidget {
     return '今天辛苦了';
   }
 
+  CityScene get _scene {
+    final hour = DateTime.now().hour;
+    if (hour < 6 || hour >= 22) return CityScene.nightStreet;
+    if (hour < 11) return CityScene.morningSkyline;
+    if (hour < 17) return CityScene.alley;
+    return CityScene.riverside;
+  }
+
+  void _openCreate() {
+    Navigator.of(context, rootNavigator: true)
+        .push(CupertinoPageRoute(
+      fullscreenDialog: true,
+      builder: (_) => const CreateFragmentPage(),
+    ))
+        .then((_) {
+      setState(() => _data = _load());
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
-    final task = MockTasks.todayTask();
-    final user = MockUser.me;
-    final friendFeed = MockFragments.friendsFeed().take(3).toList();
-
-    return CupertinoPageScaffold(
-      backgroundColor: AppColors.background,
-      child: WarmBackground(
-        child: SafeArea(
-          bottom: false,
-          child: CustomScrollView(
+    return AppScaffold(
+      bottomSafeArea: false,
+      child: FutureBuilder<_TodayData>(
+        future: _data,
+        builder: (context, snap) {
+          if (!snap.hasData) {
+            return const Center(child: CupertinoActivityIndicator());
+          }
+          final d = snap.data!;
+          return CustomScrollView(
+            physics: const BouncingScrollPhysics(
+              parent: AlwaysScrollableScrollPhysics(),
+            ),
             slivers: [
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    AppSpacing.lg,
-                    AppSpacing.lg,
-                    AppSpacing.md,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '城市碎片',
-                        style: AppTextStyles.eyebrow.copyWith(
-                          color: AppColors.primary,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        '$_greeting，${user.displayName}',
-                        style: AppTextStyles.heroTitle,
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        '今天也來收集一點${user.city}吧。',
-                        style: AppTextStyles.bodySoft,
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      _StreakRow(streak: user.streakDays),
-                    ],
-                  ),
-                ),
-              ),
+              SliverToBoxAdapter(child: _hero(d)),
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.lg,
                     vertical: AppSpacing.sm,
                   ),
-                  child: _TodayTaskCard(task: task),
+                  child: _TodayTaskCard(
+                      task: d.task, themes: d.taskThemes, onStart: _openCreate),
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.lg,
+                    AppSpacing.sm,
+                    AppSpacing.lg,
+                    AppSpacing.sm,
+                  ),
+                  child: _ProgressCard(user: d.user),
                 ),
               ),
               const SliverToBoxAdapter(
@@ -92,24 +119,17 @@ class TodayPage extends StatelessWidget {
               ),
               SliverToBoxAdapter(
                 child: SizedBox(
-                  height: 140,
+                  height: 148,
                   child: ListView.separated(
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppSpacing.lg,
                     ),
                     scrollDirection: Axis.horizontal,
-                    itemCount: 6,
+                    itemCount: d.themes.length,
                     separatorBuilder: (_, _) =>
                         const SizedBox(width: AppSpacing.md),
-                    itemBuilder: (_, i) {
-                      final theme = MockThemes.all[i];
-                      return _ThemeBlockCard(
-                        name: theme.name,
-                        description: theme.description,
-                        icon: theme.icon,
-                        color: theme.color,
-                      );
-                    },
+                    itemBuilder: (_, i) =>
+                        _ThemeBlockCard(theme: d.themes[i]),
                   ),
                 ),
               ),
@@ -123,35 +143,103 @@ class TodayPage extends StatelessWidget {
               ),
               SliverList.separated(
                 itemBuilder: (_, i) => Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.lg,
-                  ),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
                   child: CityFragmentCard(
-                    fragment: friendFeed[i],
+                    fragment: d.friendFeed[i],
                     compact: true,
-                    onTap: () {
-                      Navigator.of(context).push(
-                        CupertinoPageRoute(
-                          builder: (_) =>
-                              FragmentDetailPage(fragment: friendFeed[i]),
-                        ),
-                      );
-                    },
+                    onTap: () => Navigator.of(context).push(
+                      CupertinoPageRoute(
+                        builder: (_) =>
+                            FragmentDetailPage(fragment: d.friendFeed[i]),
+                      ),
+                    ),
                   ),
                 ),
                 separatorBuilder: (_, _) =>
                     const SizedBox(height: AppSpacing.md),
-                itemCount: friendFeed.length,
+                itemCount: d.friendFeed.length,
               ),
               const SliverToBoxAdapter(
                 child: SizedBox(height: AppSpacing.xxxl + AppSpacing.xl),
               ),
             ],
-          ),
-        ),
+          );
+        },
       ),
     );
   }
+
+  Widget _hero(_TodayData d) {
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: Opacity(
+            opacity: 0.55,
+            child: CityIllustration(scene: _scene, height: 240),
+          ),
+        ),
+        Positioned.fill(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  AppColors.background.withValues(alpha: 0.0),
+                  AppColors.background.withValues(alpha: 0.80),
+                  AppColors.background,
+                ],
+                stops: const [0.0, 0.65, 1.0],
+              ),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            AppSpacing.lg,
+            AppSpacing.lg,
+            AppSpacing.lg,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '城市碎片',
+                style: AppTextStyles.eyebrow.copyWith(color: AppColors.primary),
+              ),
+              const SizedBox(height: 6),
+              Text('$_greeting，${d.user.displayName}',
+                  style: AppTextStyles.heroTitle),
+              const SizedBox(height: 6),
+              Text('今天也來收集一點${d.user.city}吧。',
+                  style: AppTextStyles.bodySoft),
+              const SizedBox(height: AppSpacing.md),
+              _StreakRow(streak: d.user.streakDays),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _TodayData {
+  final CityTask task;
+  final AppUser user;
+  final List<CityFragment> friendFeed;
+  final List<CityTheme> themes;
+
+  _TodayData({
+    required this.task,
+    required this.user,
+    required this.friendFeed,
+    required this.themes,
+  });
+
+  List<CityTheme> get taskThemes =>
+      themes.where((t) => task.themeIds.contains(t.id)).toList();
 }
 
 class _StreakRow extends StatelessWidget {
@@ -174,16 +262,12 @@ class _StreakRow extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
-                CupertinoIcons.flame_fill,
-                size: 14,
-                color: AppColors.accent,
-              ),
+              const Icon(CupertinoIcons.flame_fill,
+                  size: 14, color: AppColors.accent),
               const SizedBox(width: 6),
-              Text(
-                '連續 $streak 天',
-                style: AppTextStyles.tag.copyWith(color: AppColors.accent),
-              ),
+              Text('連續 $streak 天',
+                  style:
+                      AppTextStyles.tag.copyWith(color: AppColors.accent)),
             ],
           ),
         ),
@@ -203,12 +287,17 @@ class _StreakRow extends StatelessWidget {
 
 class _TodayTaskCard extends StatelessWidget {
   final CityTask task;
-  const _TodayTaskCard({required this.task});
+  final List<CityTheme> themes;
+  final VoidCallback onStart;
+
+  const _TodayTaskCard({
+    required this.task,
+    required this.themes,
+    required this.onStart,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final themes = task.themeIds.map(MockThemes.byId).toList();
-
     return AppCard(
       padding: EdgeInsets.zero,
       child: Stack(
@@ -223,6 +312,7 @@ class _TodayTaskCard extends StatelessWidget {
                   colors: [
                     AppColors.primary.withValues(alpha: 0.06),
                     AppColors.accent.withValues(alpha: 0.10),
+                    AppColors.softCoral.withValues(alpha: 0.10),
                   ],
                 ),
               ),
@@ -247,9 +337,8 @@ class _TodayTaskCard extends StatelessWidget {
                       child: Text(
                         '今日任務',
                         style: AppTextStyles.tag.copyWith(
-                          color: AppColors.surface,
-                          fontWeight: FontWeight.w600,
-                        ),
+                            color: AppColors.surface,
+                            fontWeight: FontWeight.w600),
                       ),
                     ),
                     const Spacer(),
@@ -297,7 +386,7 @@ class _TodayTaskCard extends StatelessWidget {
                     AppButton(
                       text: '開始收集',
                       icon: CupertinoIcons.camera,
-                      onPressed: () {},
+                      onPressed: onStart,
                     ),
                   ],
                 ),
@@ -320,18 +409,62 @@ class _TodayTaskCard extends StatelessWidget {
   }
 }
 
-class _ThemeBlockCard extends StatelessWidget {
-  final String name;
-  final String description;
-  final IconData icon;
-  final Color color;
+class _ProgressCard extends StatelessWidget {
+  final AppUser user;
+  const _ProgressCard({required this.user});
 
-  const _ThemeBlockCard({
-    required this.name,
-    required this.description,
-    required this.icon,
-    required this.color,
-  });
+  @override
+  Widget build(BuildContext context) {
+    final districtProgress = user.unlockedDistricts / user.totalDistricts;
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text('你的台北', style: AppTextStyles.sectionTitle),
+              const Spacer(),
+              Text(
+                '${user.fragmentCount} 片',
+                style: AppTextStyles.caption.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.primary,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          AppProgressBar(
+            progress: districtProgress,
+            height: 8,
+            gradient: const [AppColors.primary, AppColors.accent],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Row(
+            children: [
+              Text(
+                '已解鎖 ${user.unlockedDistricts} / ${user.totalDistricts} 行政區',
+                style: AppTextStyles.caption,
+              ),
+              const Spacer(),
+              Text(
+                '本週人格 · ${user.cityPersona}',
+                style: AppTextStyles.caption.copyWith(
+                  color: AppColors.primary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ThemeBlockCard extends StatelessWidget {
+  final CityTheme theme;
+  const _ThemeBlockCard({required this.theme});
 
   @override
   Widget build(BuildContext context) {
@@ -339,9 +472,10 @@ class _ThemeBlockCard extends StatelessWidget {
       width: 180,
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.10),
+        color: theme.color.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: color.withValues(alpha: 0.18), width: 0.8),
+        border: Border.all(
+            color: theme.color.withValues(alpha: 0.20), width: 0.8),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -349,19 +483,17 @@ class _ThemeBlockCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.20),
+              color: theme.color.withValues(alpha: 0.20),
               borderRadius: BorderRadius.circular(AppRadius.sm),
             ),
-            child: Icon(icon, size: 18, color: color),
+            child: Icon(theme.icon, size: 18, color: theme.color),
           ),
           const Spacer(),
-          Text(
-            name,
-            style: AppTextStyles.cardTitle.copyWith(fontSize: 16),
-          ),
+          Text(theme.name,
+              style: AppTextStyles.cardTitle.copyWith(fontSize: 16)),
           const SizedBox(height: 2),
           Text(
-            description,
+            theme.description,
             style: AppTextStyles.caption,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
