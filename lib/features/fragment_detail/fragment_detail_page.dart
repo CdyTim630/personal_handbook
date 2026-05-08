@@ -9,12 +9,69 @@ import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_chip.dart';
+import '../../core/widgets/app_privacy_badge.dart';
+import '../../core/widgets/app_share_sheet.dart';
 import '../../data/mock/mock_themes.dart';
 import '../../domain/models/city_fragment.dart';
+import '../share/fragment_share_card_page.dart';
 
 class FragmentDetailPage extends StatelessWidget {
   final CityFragment fragment;
   const FragmentDetailPage({super.key, required this.fragment});
+
+  void _openShareSheet(BuildContext context) {
+    showAppShareSheet(
+      context,
+      title: '把這個碎片分享出去',
+      subtitle: '別人看到的會根據可見性自動模糊位置。',
+      primary: [
+        AppShareOption(
+          icon: CupertinoIcons.rectangle_on_rectangle_angled,
+          label: '產生分享卡',
+          color: AppColors.primary,
+          onTap: () {
+            Navigator.of(context).push(
+              CupertinoPageRoute(
+                fullscreenDialog: true,
+                builder: (_) => FragmentShareCardPage(fragment: fragment),
+              ),
+            );
+          },
+        ),
+        AppShareOption(
+          icon: CupertinoIcons.link,
+          label: '複製連結',
+          color: AppColors.info,
+          onTap: () {},
+        ),
+        AppShareOption(
+          icon: CupertinoIcons.person_2_fill,
+          label: '寄給朋友',
+          color: AppColors.accent,
+          onTap: () {},
+        ),
+        AppShareOption(
+          icon: CupertinoIcons.bookmark,
+          label: '加入想去',
+          color: AppColors.success,
+          onTap: () {},
+        ),
+      ],
+      secondary: [
+        AppShareOption(
+          icon: CupertinoIcons.heart,
+          label: '收藏這個感覺',
+          onTap: () {},
+        ),
+        AppShareOption(
+          icon: CupertinoIcons.flag,
+          label: '檢舉內容',
+          color: AppColors.error,
+          onTap: () {},
+        ),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -52,7 +109,7 @@ class FragmentDetailPage extends StatelessWidget {
                   child: CupertinoButton(
                     padding: EdgeInsets.zero,
                     color: AppColors.surface.withValues(alpha: 0.85),
-                    onPressed: () {},
+                    onPressed: () => _openShareSheet(context),
                     child: const Icon(
                       CupertinoIcons.share,
                       color: AppColors.textPrimary,
@@ -140,6 +197,8 @@ class FragmentDetailPage extends StatelessWidget {
                           ],
                         ),
                       ),
+                      AppPrivacyBadge(visibility: fragment.visibility),
+                      const SizedBox(width: 6),
                       AppChip(
                         label: '追蹤',
                         color: AppColors.primary,
