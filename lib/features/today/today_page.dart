@@ -32,12 +32,12 @@ class TodayPage extends StatefulWidget {
 }
 
 class _TodayPageState extends State<TodayPage> {
-  late Future<_TodayData> _data;
+  Future<_TodayData>? _data;
 
   @override
-  void initState() {
-    super.initState();
-    _data = _load();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _data ??= _load();
   }
 
   Future<_TodayData> _load() async {

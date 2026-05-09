@@ -20,12 +20,12 @@ class WantToGoPage extends StatefulWidget {
 }
 
 class _WantToGoPageState extends State<WantToGoPage> {
-  late Future<_WantData> _data;
+  Future<_WantData>? _data;
 
   @override
-  void initState() {
-    super.initState();
-    _data = _load();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _data ??= _load();
   }
 
   Future<_WantData> _load() async {

@@ -31,7 +31,7 @@ class CollectionSearchPage extends StatefulWidget {
 
 class _CollectionSearchPageState extends State<CollectionSearchPage> {
   late _Mode _mode = widget.initialInbox ? _Mode.inbox : _Mode.search;
-  late Future<_SearchData> _data;
+  Future<_SearchData>? _data;
 
   final _queryCtrl = TextEditingController();
   final Set<String> _selectedThemes = {};
@@ -42,8 +42,13 @@ class _CollectionSearchPageState extends State<CollectionSearchPage> {
   @override
   void initState() {
     super.initState();
-    _data = _load();
     _queryCtrl.addListener(() => setState(() {}));
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _data ??= _load();
   }
 
   Future<_SearchData> _load() async {

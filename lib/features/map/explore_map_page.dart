@@ -28,14 +28,14 @@ class _ExploreMapPageState extends State<ExploreMapPage> {
   String? _activeThemeId;
   CityFragment? _selected;
   bool _showFog = true;
-  late Future<_MapData> _data;
+  Future<_MapData>? _data;
 
   static const _taipei = LatLng(25.0478, 121.5318);
 
   @override
-  void initState() {
-    super.initState();
-    _data = _load();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _data ??= _load();
   }
 
   Future<_MapData> _load() async {

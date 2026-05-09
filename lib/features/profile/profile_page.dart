@@ -29,12 +29,12 @@ class ProfilePage extends StatefulWidget {
 }
 
 class _ProfilePageState extends State<ProfilePage> {
-  late Future<_ProfileData> _data;
+  Future<_ProfileData>? _data;
 
   @override
-  void initState() {
-    super.initState();
-    _data = _load();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _data ??= _load();
   }
 
   Future<_ProfileData> _load() async {

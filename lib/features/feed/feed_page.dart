@@ -24,12 +24,12 @@ class FeedPage extends StatefulWidget {
 
 class _FeedPageState extends State<FeedPage> {
   _FeedFilter _filter = _FeedFilter.friends;
-  late Future<List<CityFragment>> _data;
+  Future<List<CityFragment>>? _data;
 
   @override
-  void initState() {
-    super.initState();
-    _data = _load();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _data ??= _load();
   }
 
   Future<List<CityFragment>> _load() =>

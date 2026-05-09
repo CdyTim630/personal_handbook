@@ -29,12 +29,12 @@ class CollectionPage extends StatefulWidget {
 
 class _CollectionPageState extends State<CollectionPage> {
   _DexMode _mode = _DexMode.theme;
-  late Future<_CollectionData> _data;
+  Future<_CollectionData>? _data;
 
   @override
-  void initState() {
-    super.initState();
-    _data = _load();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _data ??= _load();
   }
 
   Widget _searchButton() {

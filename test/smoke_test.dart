@@ -8,8 +8,28 @@ import 'package:city_fragments/data/repositories/mock_user_repository.dart';
 import 'package:city_fragments/domain/models/city_fragment.dart';
 import 'package:city_fragments/domain/services/achievement_engine.dart';
 import 'package:city_fragments/domain/services/persona_service.dart';
+import 'package:city_fragments/features/collection/collection_page.dart';
+import 'package:city_fragments/features/feed/feed_page.dart';
+import 'package:city_fragments/features/profile/profile_page.dart';
+import 'package:city_fragments/features/today/today_page.dart';
 import 'package:flutter/cupertino.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+Widget _wrap(Widget child) {
+  return AppServicesScope(
+    services: AppServices.mock(),
+    child: CupertinoApp(
+      localizationsDelegates: const [
+        GlobalCupertinoLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ],
+      supportedLocales: const [Locale('zh', 'TW'), Locale('en', 'US')],
+      home: child,
+    ),
+  );
+}
 
 void main() {
   test('Mock repositories return data without throwing', () async {
@@ -104,6 +124,34 @@ void main() {
       now: DateTime(2026, 5, 9),
     );
     expect(PersonaService.derive(fullSnap).name, isNotEmpty);
+  });
+
+  // Regression: pages used to call context.services inside initState,
+  // which fired before InheritedWidget was ready and crashed with
+  // 'dependOnInheritedWidgetOfExactType<AppServicesScope>() was called
+  // before initState() completed'. Each tab page must mount cleanly.
+  testWidgets('TodayPage mounts inside AppServicesScope', (tester) async {
+    await tester.pumpWidget(_wrap(const TodayPage()));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('FeedPage mounts inside AppServicesScope', (tester) async {
+    await tester.pumpWidget(_wrap(const FeedPage()));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('CollectionPage mounts inside AppServicesScope', (tester) async {
+    await tester.pumpWidget(_wrap(const CollectionPage()));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('ProfilePage mounts inside AppServicesScope', (tester) async {
+    await tester.pumpWidget(_wrap(const ProfilePage()));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
   });
 
   test('SocialRepository toggles follow + persists want-to-go', () async {

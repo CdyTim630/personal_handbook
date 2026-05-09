@@ -21,12 +21,12 @@ class ThemeDexPage extends StatefulWidget {
 }
 
 class _ThemeDexPageState extends State<ThemeDexPage> {
-  late Future<List<CityFragment>> _data;
+  Future<List<CityFragment>>? _data;
 
   @override
-  void initState() {
-    super.initState();
-    _data = context.services.fragments.byTheme(widget.theme.id);
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _data ??= context.services.fragments.byTheme(widget.theme.id);
   }
 
   @override

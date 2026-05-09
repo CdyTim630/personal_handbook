@@ -27,12 +27,12 @@ class RecapPage extends StatefulWidget {
 
 class _RecapPageState extends State<RecapPage> {
   _Range _range = _Range.week;
-  late Future<List<CityFragment>> _data;
+  Future<List<CityFragment>>? _data;
 
   @override
-  void initState() {
-    super.initState();
-    _data = context.services.fragments.mine();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _data ??= context.services.fragments.mine();
   }
 
   (DateTime, DateTime, String, String) _bounds() {
