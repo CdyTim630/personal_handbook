@@ -9,10 +9,12 @@ import '../../core/widgets/app_progress_bar.dart';
 import '../../core/widgets/app_scaffold.dart';
 import '../../core/widgets/app_segmented_control.dart';
 import '../../core/widgets/section_header.dart';
+import '../../data/repositories/mock_user_repository.dart' show allTaipeiDistrictNames;
 import '../../domain/models/app_user.dart';
 import '../../domain/models/city_fragment.dart';
 import '../../domain/models/city_theme.dart';
 import '../../domain/repositories/user_repository.dart';
+import '../../domain/services/achievement_service.dart';
 import 'theme_dex_page.dart';
 
 enum _DexMode { theme, district, time }
@@ -38,15 +40,18 @@ class _CollectionPageState extends State<CollectionPage> {
     final s = context.services;
     final user = await s.users.me();
     final badges = await s.users.myBadges();
-    final districts = await s.users.myDistricts();
+    final districts =
+        await s.achievements.districts(allDistrictNames: allTaipeiDistrictNames);
     final themes = await s.themes.all();
     final allFragments = await s.fragments.mine();
+    final snapshot = await s.achievements.snapshot();
     return _CollectionData(
       user: user,
       badges: badges,
       districts: districts,
       themes: themes,
       myFragments: allFragments,
+      snapshot: snapshot,
     );
   }
 
@@ -87,7 +92,8 @@ class _CollectionPageState extends State<CollectionPage> {
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.lg,
                   ),
-                  child: _StatsHero(user: d.user),
+                  child: _StatsHero(
+                      snapshot: d.snapshot, persona: d.user.cityPersona),
                 ),
               ),
               SliverToBoxAdapter(
@@ -122,24 +128,26 @@ class _CollectionPageState extends State<CollectionPage> {
                 ),
               ),
               ..._buildModeSlivers(d),
-              const SliverToBoxAdapter(
+              SliverToBoxAdapter(
                 child: SectionHeader(
                   eyebrow: '徽章',
-                  title: '你解鎖了 5 個',
+                  title:
+                      '你解鎖了 ${d.snapshot.earnedBadgeCount} / ${d.snapshot.totalBadgeCount}',
                 ),
               ),
               SliverToBoxAdapter(
                 child: SizedBox(
-                  height: 110,
+                  height: 132,
                   child: ListView.separated(
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppSpacing.lg,
                     ),
                     scrollDirection: Axis.horizontal,
-                    itemCount: d.badges.length,
+                    itemCount: d.snapshot.behaviorBadges.length,
                     separatorBuilder: (_, _) =>
                         const SizedBox(width: AppSpacing.md),
-                    itemBuilder: (_, i) => _BadgeChip(badge: d.badges[i]),
+                    itemBuilder: (_, i) => _BehaviorBadgeChip(
+                        badge: d.snapshot.behaviorBadges[i]),
                   ),
                 ),
               ),
@@ -258,6 +266,7 @@ class _CollectionData {
   final DistrictExploration districts;
   final List<CityTheme> themes;
   final List<CityFragment> myFragments;
+  final AchievementSnapshot snapshot;
 
   _CollectionData({
     required this.user,
@@ -265,15 +274,20 @@ class _CollectionData {
     required this.districts,
     required this.themes,
     required this.myFragments,
+    required this.snapshot,
   });
 }
 
 class _StatsHero extends StatelessWidget {
-  final AppUser user;
-  const _StatsHero({required this.user});
+  final AchievementSnapshot snapshot;
+  final String persona;
+  const _StatsHero({required this.snapshot, required this.persona});
+
+  static const _totalDistricts = 12;
 
   @override
   Widget build(BuildContext context) {
+    final unlocked = snapshot.districtProgress.length;
     return AppCard(
       padding: const EdgeInsets.all(AppSpacing.lg + 2),
       child: Column(
@@ -281,24 +295,28 @@ class _StatsHero extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: _stat('城市碎片', '${user.fragmentCount}',
+                child: _stat('城市碎片', '${snapshot.totalFragments}',
                     CupertinoIcons.square_grid_2x2_fill, AppColors.primary),
               ),
               _divider(),
               Expanded(
-                child: _stat('完成任務', '${user.taskCompletedCount}',
+                child: _stat('完成任務', '${snapshot.tasksCompleted}',
                     CupertinoIcons.checkmark_seal_fill, AppColors.accent),
               ),
               _divider(),
               Expanded(
-                child: _stat('徽章', '${user.badgeCount}',
-                    CupertinoIcons.rosette, AppColors.success),
+                child: _stat(
+                  '徽章',
+                  '${snapshot.earnedBadgeCount}/${snapshot.totalBadgeCount}',
+                  CupertinoIcons.rosette,
+                  AppColors.success,
+                ),
               ),
             ],
           ),
           const SizedBox(height: AppSpacing.lg),
           AppProgressBar(
-            progress: user.unlockedDistricts / user.totalDistricts,
+            progress: unlocked / _totalDistricts,
             height: 8,
             gradient: const [AppColors.primary, AppColors.accent],
           ),
@@ -306,15 +324,22 @@ class _StatsHero extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                '已解鎖 ${user.unlockedDistricts} / ${user.totalDistricts} 個行政區',
-                style: AppTextStyles.caption,
+              Flexible(
+                child: Text(
+                  '已涉足 $unlocked / $_totalDistricts 個行政區',
+                  style: AppTextStyles.caption,
+                ),
               ),
-              Text(
-                '本週人格 · ${user.cityPersona}',
-                style: AppTextStyles.caption.copyWith(
-                  color: AppColors.primary,
-                  fontWeight: FontWeight.w600,
+              Flexible(
+                child: Text(
+                  '本週人格 · $persona',
+                  style: AppTextStyles.caption.copyWith(
+                    color: AppColors.primary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  textAlign: TextAlign.right,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
             ],
@@ -550,11 +575,11 @@ class _TimeBucketCard extends StatelessWidget {
   }
 }
 
-class _BadgeChip extends StatelessWidget {
-  final AppBadge badge;
-  const _BadgeChip({required this.badge});
+class _BehaviorBadgeChip extends StatelessWidget {
+  final BehaviorBadge badge;
+  const _BehaviorBadgeChip({required this.badge});
 
-  IconData get _icon => switch (badge.iconName) {
+  IconData get _icon => switch (badge.icon) {
         'sparkles' => CupertinoIcons.sparkles,
         'cloud_rain' => CupertinoIcons.cloud_rain,
         'tag' => CupertinoIcons.tag_fill,
@@ -563,6 +588,8 @@ class _BadgeChip extends StatelessWidget {
         'map' => CupertinoIcons.map_fill,
         'bag' => CupertinoIcons.bag_fill,
         'tram_fill' => CupertinoIcons.tram_fill,
+        'flag' => CupertinoIcons.flag_fill,
+        'flame' => CupertinoIcons.flame_fill,
         _ => CupertinoIcons.rosette,
       };
 
@@ -570,7 +597,7 @@ class _BadgeChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = badge.earned ? AppColors.accent : AppColors.textTertiary;
     return Container(
-      width: 100,
+      width: 110,
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
         color: AppColors.surface,
@@ -584,8 +611,8 @@ class _BadgeChip extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Container(
-            width: 44,
-            height: 44,
+            width: 40,
+            height: 40,
             decoration: BoxDecoration(
               color: badge.earned
                   ? color.withValues(alpha: 0.18)
@@ -594,7 +621,7 @@ class _BadgeChip extends StatelessWidget {
             ),
             child: Icon(_icon,
                 color: badge.earned ? color : AppColors.textTertiary,
-                size: 20),
+                size: 18),
           ),
           const SizedBox(height: 6),
           Text(
@@ -608,6 +635,12 @@ class _BadgeChip extends StatelessWidget {
             textAlign: TextAlign.center,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 6),
+          AppProgressBar(
+            progress: badge.displayProgress,
+            color: badge.earned ? AppColors.accent : AppColors.primaryLight,
+            height: 3,
           ),
         ],
       ),

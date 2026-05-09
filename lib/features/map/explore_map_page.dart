@@ -9,6 +9,8 @@ import '../../core/theme/app_text_styles.dart';
 import '../../core/widgets/app_chip.dart';
 import '../../core/widgets/city_fragment_card.dart';
 import '../../data/mock/taipei_districts.dart';
+import '../../data/repositories/mock_user_repository.dart'
+    show allTaipeiDistrictNames;
 import '../../domain/models/city_fragment.dart';
 import '../../domain/models/city_theme.dart';
 import '../../domain/repositories/user_repository.dart';
@@ -40,7 +42,8 @@ class _ExploreMapPageState extends State<ExploreMapPage> {
     final s = context.services;
     final all = await s.fragments.all();
     final themes = await s.themes.all();
-    final districts = await s.users.myDistricts();
+    final districts = await s.achievements
+        .districts(allDistrictNames: allTaipeiDistrictNames);
     return _MapData(
       fragments: all,
       themes: themes,

@@ -8,26 +8,37 @@ import '../domain/repositories/fragment_repository.dart';
 import '../domain/repositories/task_repository.dart';
 import '../domain/repositories/theme_repository.dart';
 import '../domain/repositories/user_repository.dart';
+import '../domain/services/achievement_service.dart';
 
 class AppServices {
   final FragmentRepository fragments;
   final ThemeRepository themes;
   final TaskRepository tasks;
   final UserRepository users;
+  final AchievementService achievements;
 
   const AppServices({
     required this.fragments,
     required this.themes,
     required this.tasks,
     required this.users,
+    required this.achievements,
   });
 
-  factory AppServices.mock() => AppServices(
-        fragments: MockFragmentRepository(),
-        themes: MockThemeRepository(),
-        tasks: MockTaskRepository(),
-        users: MockUserRepository(),
-      );
+  factory AppServices.mock() {
+    final fragments = MockFragmentRepository();
+    final themes = MockThemeRepository();
+    return AppServices(
+      fragments: fragments,
+      themes: themes,
+      tasks: MockTaskRepository(),
+      users: MockUserRepository(),
+      achievements: AchievementService(
+        fragments: fragments,
+        themes: themes,
+      ),
+    );
+  }
 }
 
 class AppServicesScope extends InheritedWidget {

@@ -13,6 +13,7 @@ import '../../core/widgets/section_header.dart';
 import '../../data/mock/mock_themes.dart';
 import '../../domain/models/app_user.dart';
 import '../../domain/models/city_fragment.dart';
+import '../../domain/services/achievement_service.dart';
 import '../fragment_detail/fragment_detail_page.dart';
 import '../share/dex_share_card_page.dart';
 import '../share/public_profile_preview_page.dart';
@@ -37,7 +38,14 @@ class _ProfilePageState extends State<ProfilePage> {
     final s = context.services;
     final user = await s.users.me();
     final mine = await s.fragments.mine();
-    return _ProfileData(user: user, mine: mine);
+    final snapshot = await s.achievements.snapshot();
+    final persona = await s.achievements.persona();
+    return _ProfileData(
+      user: user,
+      mine: mine,
+      snapshot: snapshot,
+      persona: persona,
+    );
   }
 
   void _openShareSheet(_ProfileData d) {
@@ -190,7 +198,10 @@ class _ProfilePageState extends State<ProfilePage> {
                     AppSpacing.lg,
                     0,
                   ),
-                  child: _PersonaCard(user: d.user),
+                  child: _PersonaCard(
+                    persona: d.persona,
+                    snapshot: d.snapshot,
+                  ),
                 ),
               ),
               SliverToBoxAdapter(
@@ -201,7 +212,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     AppSpacing.lg,
                     0,
                   ),
-                  child: _StatsRow(user: d.user),
+                  child: _StatsRow(snapshot: d.snapshot),
                 ),
               ),
               SliverToBoxAdapter(
@@ -311,12 +322,20 @@ class _ProfilePageState extends State<ProfilePage> {
 class _ProfileData {
   final AppUser user;
   final List<CityFragment> mine;
-  _ProfileData({required this.user, required this.mine});
+  final AchievementSnapshot snapshot;
+  final CityPersona persona;
+  _ProfileData({
+    required this.user,
+    required this.mine,
+    required this.snapshot,
+    required this.persona,
+  });
 }
 
 class _PersonaCard extends StatelessWidget {
-  final AppUser user;
-  const _PersonaCard({required this.user});
+  final CityPersona persona;
+  final AchievementSnapshot snapshot;
+  const _PersonaCard({required this.persona, required this.snapshot});
 
   @override
   Widget build(BuildContext context) {
@@ -338,19 +357,31 @@ class _PersonaCard extends StatelessWidget {
               const Icon(CupertinoIcons.compass,
                   color: AppColors.surface, size: 28),
               const SizedBox(width: 10),
-              Text(
-                user.cityPersona,
-                style: AppTextStyles.heroTitle.copyWith(
-                  color: AppColors.surface,
+              Expanded(
+                child: Text(
+                  persona.name,
+                  style: AppTextStyles.heroTitle.copyWith(
+                    color: AppColors.surface,
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
             ],
           ),
           const SizedBox(height: AppSpacing.md),
           Text(
-            '你最常停下來看的，是那些看起來沒什麼但藏著故事的角落。',
+            persona.description,
             style: AppTextStyles.bodySoft.copyWith(
-              color: AppColors.surface.withValues(alpha: 0.9),
+              color: AppColors.surface.withValues(alpha: 0.92),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            persona.reason,
+            style: AppTextStyles.caption.copyWith(
+              color: AppColors.surface.withValues(alpha: 0.75),
+              fontStyle: FontStyle.italic,
             ),
           ),
           const SizedBox(height: AppSpacing.lg),
@@ -358,8 +389,8 @@ class _PersonaCard extends StatelessWidget {
             spacing: 6,
             runSpacing: 6,
             children: [
-              ...user.favoriteThemeIds.map((id) {
-                final t = MockThemes.byId(id);
+              ...snapshot.themeProgress.take(3).map((tp) {
+                final t = MockThemes.byId(tp.theme.id);
                 return Container(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -373,7 +404,7 @@ class _PersonaCard extends StatelessWidget {
                       Icon(t.icon, color: AppColors.surface, size: 12),
                       const SizedBox(width: 4),
                       Text(
-                        t.name,
+                        '${t.name} · ${tp.count}',
                         style: AppTextStyles.tag.copyWith(
                           color: AppColors.surface,
                         ),
@@ -382,8 +413,8 @@ class _PersonaCard extends StatelessWidget {
                   ),
                 );
               }),
-              ...user.mostExploredDistricts.map((d) => AppChip(
-                    label: d,
+              ...snapshot.districtProgress.take(3).map((d) => AppChip(
+                    label: '${d.name} · ${d.count}',
                     color: AppColors.surface,
                     tonal: true,
                   )),
@@ -396,23 +427,26 @@ class _PersonaCard extends StatelessWidget {
 }
 
 class _StatsRow extends StatelessWidget {
-  final AppUser user;
-  const _StatsRow({required this.user});
+  final AchievementSnapshot snapshot;
+  const _StatsRow({required this.snapshot});
 
   @override
   Widget build(BuildContext context) {
+    final districts = snapshot.districtProgress.length;
     return Row(
       children: [
-        Expanded(child: _stat('${user.fragmentCount}', '碎片')),
+        Expanded(child: _stat('${snapshot.totalFragments}', '碎片')),
         const SizedBox(width: AppSpacing.md),
-        Expanded(child: _stat('${user.streakDays}', '連續天數')),
-        const SizedBox(width: AppSpacing.md),
-        Expanded(child: _stat('${user.badgeCount}', '徽章')),
+        Expanded(child: _stat('${snapshot.streak}', '連續天數')),
         const SizedBox(width: AppSpacing.md),
         Expanded(
           child: _stat(
-              '${user.unlockedDistricts}/${user.totalDistricts}', '行政區'),
+            '${snapshot.earnedBadgeCount}/${snapshot.totalBadgeCount}',
+            '徽章',
+          ),
         ),
+        const SizedBox(width: AppSpacing.md),
+        Expanded(child: _stat('$districts', '已涉足區')),
       ],
     );
   }

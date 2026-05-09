@@ -1,6 +1,22 @@
 import '../../domain/models/app_user.dart';
 import '../../domain/repositories/user_repository.dart';
 import '../mock/mock_user.dart';
+import '../mock/taipei_districts.dart';
+
+const _allDistrictNames = [
+  '中山區',
+  '大安區',
+  '萬華區',
+  '中正區',
+  '信義區',
+  '松山區',
+  '士林區',
+  '北投區',
+  '內湖區',
+  '文山區',
+  '南港區',
+  '大同區',
+];
 
 class MockUserRepository implements UserRepository {
   @override
@@ -11,31 +27,23 @@ class MockUserRepository implements UserRepository {
 
   @override
   Future<DistrictExploration> myDistricts() async {
-    final districts = const [
-      ('中山區', 8, 0.62, true),
-      ('大安區', 6, 0.48, true),
-      ('萬華區', 4, 0.35, true),
-      ('中正區', 5, 0.40, true),
-      ('信義區', 2, 0.18, true),
-      ('松山區', 1, 0.10, true),
-      ('士林區', 2, 0.16, true),
-      ('北投區', 0, 0.0, false),
-      ('內湖區', 0, 0.0, false),
-      ('文山區', 0, 0.0, false),
-      ('南港區', 0, 0.0, false),
-      ('大同區', 0, 0.0, false),
-    ];
+    // Static fallback used when callers want the canonical district list
+    // without recomputing from fragments. Real district progress is now
+    // computed by AchievementService.districts().
+    final all = _allDistrictNames
+        .map((name) => DistrictProgress(
+              name: name,
+              fragmentCount: 0,
+              exploredRatio: 0,
+              unlocked: TaipeiDistricts.all.any((d) => d.id == name),
+            ))
+        .toList();
     return DistrictExploration(
-      all: districts
-          .map((r) => DistrictProgress(
-                name: r.$1,
-                fragmentCount: r.$2,
-                exploredRatio: r.$3,
-                unlocked: r.$4,
-              ))
-          .toList(),
-      unlocked: districts.where((r) => r.$4).length,
-      total: districts.length,
+      all: all,
+      unlocked: all.where((p) => p.unlocked).length,
+      total: all.length,
     );
   }
 }
+
+const allTaipeiDistrictNames = _allDistrictNames;

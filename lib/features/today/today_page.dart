@@ -16,6 +16,7 @@ import '../../domain/models/app_user.dart';
 import '../../domain/models/city_fragment.dart';
 import '../../domain/models/city_task.dart';
 import '../../domain/models/city_theme.dart';
+import '../../domain/services/achievement_service.dart';
 import '../create_fragment/create_fragment_page.dart';
 import '../fragment_detail/fragment_detail_page.dart';
 
@@ -41,7 +42,16 @@ class _TodayPageState extends State<TodayPage> {
     final user = await s.users.me();
     final feed = (await s.fragments.friendsFeed()).take(3).toList();
     final themes = (await s.themes.all()).take(6).toList();
-    return _TodayData(task: task, user: user, friendFeed: feed, themes: themes);
+    final snapshot = await s.achievements.snapshot();
+    final persona = await s.achievements.persona();
+    return _TodayData(
+      task: task,
+      user: user,
+      friendFeed: feed,
+      themes: themes,
+      snapshot: snapshot,
+      persona: persona,
+    );
   }
 
   String get _greeting {
@@ -108,7 +118,10 @@ class _TodayPageState extends State<TodayPage> {
                     AppSpacing.lg,
                     AppSpacing.sm,
                   ),
-                  child: _ProgressCard(user: d.user),
+                  child: _ProgressCard(
+                    snapshot: d.snapshot,
+                    persona: d.persona,
+                  ),
                 ),
               ),
               const SliverToBoxAdapter(
@@ -216,7 +229,7 @@ class _TodayPageState extends State<TodayPage> {
               Text('今天也來收集一點${d.user.city}吧。',
                   style: AppTextStyles.bodySoft),
               const SizedBox(height: AppSpacing.md),
-              _StreakRow(streak: d.user.streakDays),
+              _StreakRow(streak: d.snapshot.streak),
             ],
           ),
         ),
@@ -230,12 +243,16 @@ class _TodayData {
   final AppUser user;
   final List<CityFragment> friendFeed;
   final List<CityTheme> themes;
+  final AchievementSnapshot snapshot;
+  final CityPersona persona;
 
   _TodayData({
     required this.task,
     required this.user,
     required this.friendFeed,
     required this.themes,
+    required this.snapshot,
+    required this.persona,
   });
 
   List<CityTheme> get taskThemes =>
@@ -410,12 +427,16 @@ class _TodayTaskCard extends StatelessWidget {
 }
 
 class _ProgressCard extends StatelessWidget {
-  final AppUser user;
-  const _ProgressCard({required this.user});
+  final AchievementSnapshot snapshot;
+  final CityPersona persona;
+  const _ProgressCard({required this.snapshot, required this.persona});
+
+  static const _totalDistricts = 12;
 
   @override
   Widget build(BuildContext context) {
-    final districtProgress = user.unlockedDistricts / user.totalDistricts;
+    final unlocked = snapshot.districtProgress.length;
+    final districtProgress = unlocked / _totalDistricts;
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -425,7 +446,7 @@ class _ProgressCard extends StatelessWidget {
               Text('你的台北', style: AppTextStyles.sectionTitle),
               const Spacer(),
               Text(
-                '${user.fragmentCount} 片',
+                '${snapshot.totalFragments} 片',
                 style: AppTextStyles.caption.copyWith(
                   fontWeight: FontWeight.w600,
                   color: AppColors.primary,
@@ -442,16 +463,23 @@ class _ProgressCard extends StatelessWidget {
           const SizedBox(height: AppSpacing.sm),
           Row(
             children: [
-              Text(
-                '已解鎖 ${user.unlockedDistricts} / ${user.totalDistricts} 行政區',
-                style: AppTextStyles.caption,
+              Flexible(
+                child: Text(
+                  '已涉足 $unlocked / $_totalDistricts 行政區',
+                  style: AppTextStyles.caption,
+                ),
               ),
-              const Spacer(),
-              Text(
-                '本週人格 · ${user.cityPersona}',
-                style: AppTextStyles.caption.copyWith(
-                  color: AppColors.primary,
-                  fontWeight: FontWeight.w600,
+              const SizedBox(width: AppSpacing.sm),
+              Flexible(
+                child: Text(
+                  '本週人格 · ${persona.name}',
+                  style: AppTextStyles.caption.copyWith(
+                    color: AppColors.primary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.right,
                 ),
               ),
             ],
