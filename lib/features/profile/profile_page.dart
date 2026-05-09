@@ -18,6 +18,8 @@ import '../fragment_detail/fragment_detail_page.dart';
 import '../recap/recap_page.dart';
 import '../share/dex_share_card_page.dart';
 import '../share/public_profile_preview_page.dart';
+import '../social/friends_page.dart';
+import '../social/want_to_go_page.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -225,6 +227,17 @@ class _ProfilePageState extends State<ProfilePage> {
                     0,
                   ),
                   child: _ShareEntries(onShare: () => _openShareSheet(d)),
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.lg,
+                    AppSpacing.sm,
+                    AppSpacing.lg,
+                    0,
+                  ),
+                  child: const _SocialEntries(),
                 ),
               ),
               SliverToBoxAdapter(
@@ -621,6 +634,104 @@ class _MineThumb extends StatelessWidget {
                 ],
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SocialEntries extends StatelessWidget {
+  const _SocialEntries();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: _entry(
+            context,
+            icon: CupertinoIcons.bookmark_fill,
+            color: AppColors.success,
+            title: '想去清單',
+            subtitle: '朋友推坑你的地方',
+            onTap: () => Navigator.of(context).push(
+              CupertinoPageRoute(
+                builder: (_) => const WantToGoPage(),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(
+          child: _entry(
+            context,
+            icon: CupertinoIcons.person_2_fill,
+            color: AppColors.primary,
+            title: '朋友',
+            subtitle: '看誰也在收集',
+            onTap: () => Navigator.of(context).push(
+              CupertinoPageRoute(
+                builder: (_) => const FriendsPage(),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _entry(
+    BuildContext context, {
+    required IconData icon,
+    required Color color,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          border: Border.all(
+            color: AppColors.divider.withValues(alpha: 0.6),
+            width: 0.6,
+          ),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(AppRadius.sm),
+              ),
+              child: Icon(icon, color: color, size: 16),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: AppTextStyles.body.copyWith(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
+                    ),
+                  ),
+                  Text(
+                    subtitle,
+                    style: AppTextStyles.caption.copyWith(fontSize: 11),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(CupertinoIcons.chevron_right,
+                size: 12, color: AppColors.textTertiary),
           ],
         ),
       ),

@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../../core/app_services.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_chip.dart';
 import '../../core/widgets/app_privacy_badge.dart';
@@ -54,7 +55,26 @@ class FragmentDetailPage extends StatelessWidget {
           icon: CupertinoIcons.bookmark,
           label: '加入想去',
           color: AppColors.success,
-          onTap: () {},
+          onTap: () async {
+            await context.services.social.addToWantToGo(fragment.id);
+            if (!context.mounted) return;
+            showCupertinoDialog(
+              context: context,
+              builder: (ctx) => CupertinoAlertDialog(
+                title: const Text('加入想去清單'),
+                content: const Padding(
+                  padding: EdgeInsets.only(top: 8),
+                  child: Text('在「我的 → 想去清單」可以隨時翻回來。'),
+                ),
+                actions: [
+                  CupertinoDialogAction(
+                    onPressed: () => Navigator.of(ctx).pop(),
+                    child: const Text('好'),
+                  ),
+                ],
+              ),
+            );
+          },
         ),
       ],
       secondary: [

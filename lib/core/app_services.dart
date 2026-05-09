@@ -1,10 +1,12 @@
 import 'package:flutter/widgets.dart';
 
 import '../data/repositories/mock_fragment_repository.dart';
+import '../data/repositories/mock_social_repository.dart';
 import '../data/repositories/mock_task_repository.dart';
 import '../data/repositories/mock_theme_repository.dart';
 import '../data/repositories/mock_user_repository.dart';
 import '../domain/repositories/fragment_repository.dart';
+import '../domain/repositories/social_repository.dart';
 import '../domain/repositories/task_repository.dart';
 import '../domain/repositories/theme_repository.dart';
 import '../domain/repositories/user_repository.dart';
@@ -15,6 +17,7 @@ class AppServices {
   final ThemeRepository themes;
   final TaskRepository tasks;
   final UserRepository users;
+  final SocialRepository social;
   final AchievementService achievements;
 
   const AppServices({
@@ -22,6 +25,7 @@ class AppServices {
     required this.themes,
     required this.tasks,
     required this.users,
+    required this.social,
     required this.achievements,
   });
 
@@ -33,6 +37,7 @@ class AppServices {
       themes: themes,
       tasks: MockTaskRepository(),
       users: MockUserRepository(),
+      social: MockSocialRepository(),
       achievements: AchievementService(
         fragments: fragments,
         themes: themes,
