@@ -15,6 +15,7 @@ import '../../domain/models/app_user.dart';
 import '../../domain/models/city_fragment.dart';
 import '../../domain/services/achievement_service.dart';
 import '../fragment_detail/fragment_detail_page.dart';
+import '../recap/recap_page.dart';
 import '../share/dex_share_card_page.dart';
 import '../share/public_profile_preview_page.dart';
 
@@ -475,86 +476,79 @@ class _ShareEntries extends StatelessWidget {
   final VoidCallback onShare;
   const _ShareEntries({required this.onShare});
 
+  Widget _entry({
+    required BuildContext context,
+    required IconData icon,
+    required Color iconColor,
+    required Color bgColor,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
+    return Expanded(
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          decoration: BoxDecoration(
+            color: bgColor,
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(icon, color: iconColor, size: 18),
+              const SizedBox(height: 8),
+              Text(title,
+                  style: AppTextStyles.body
+                      .copyWith(fontWeight: FontWeight.w600, fontSize: 13)),
+              Text(subtitle,
+                  style: AppTextStyles.caption.copyWith(fontSize: 11)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Expanded(
-          child: GestureDetector(
-            onTap: onShare,
-            child: Container(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              decoration: BoxDecoration(
-                color: AppColors.softCoral.withValues(alpha: 0.18),
-                borderRadius: BorderRadius.circular(AppRadius.lg),
-              ),
-              child: Row(
-                children: [
-                  const Icon(
-                    CupertinoIcons.rectangle_on_rectangle_angled,
-                    color: AppColors.accent,
-                    size: 18,
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '分享圖鑑',
-                          style: AppTextStyles.body
-                              .copyWith(fontWeight: FontWeight.w600),
-                        ),
-                        Text('做成卡片或連結',
-                            style: AppTextStyles.caption),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+        _entry(
+          context: context,
+          icon: CupertinoIcons.rectangle_on_rectangle_angled,
+          iconColor: AppColors.accent,
+          bgColor: AppColors.softCoral.withValues(alpha: 0.18),
+          title: '分享圖鑑',
+          subtitle: '做成卡片或連結',
+          onTap: onShare,
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        _entry(
+          context: context,
+          icon: CupertinoIcons.eye,
+          iconColor: AppColors.info,
+          bgColor: AppColors.mistBlue.withValues(alpha: 0.30),
+          title: '公開預覽',
+          subtitle: '看別人會看到什麼',
+          onTap: () => Navigator.of(context).push(
+            CupertinoPageRoute(
+              builder: (_) => const PublicProfilePreviewPage(),
             ),
           ),
         ),
-        const SizedBox(width: AppSpacing.md),
-        Expanded(
-          child: GestureDetector(
-            onTap: () {
-              Navigator.of(context).push(
-                CupertinoPageRoute(
-                  builder: (_) => const PublicProfilePreviewPage(),
-                ),
-              );
-            },
-            child: Container(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              decoration: BoxDecoration(
-                color: AppColors.mistBlue.withValues(alpha: 0.30),
-                borderRadius: BorderRadius.circular(AppRadius.lg),
-              ),
-              child: Row(
-                children: [
-                  const Icon(
-                    CupertinoIcons.eye,
-                    color: AppColors.info,
-                    size: 18,
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '公開預覽',
-                          style: AppTextStyles.body
-                              .copyWith(fontWeight: FontWeight.w600),
-                        ),
-                        Text('看別人會看到什麼',
-                            style: AppTextStyles.caption),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+        const SizedBox(width: AppSpacing.sm),
+        _entry(
+          context: context,
+          icon: CupertinoIcons.calendar,
+          iconColor: AppColors.success,
+          bgColor: AppColors.dawnGreen.withValues(alpha: 0.30),
+          title: '回顧',
+          subtitle: '本週/月/一年前',
+          onTap: () => Navigator.of(context).push(
+            CupertinoPageRoute(
+              builder: (_) => const RecapPage(),
             ),
           ),
         ),

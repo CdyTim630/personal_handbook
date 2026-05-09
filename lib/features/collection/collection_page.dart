@@ -15,6 +15,7 @@ import '../../domain/models/city_fragment.dart';
 import '../../domain/models/city_theme.dart';
 import '../../domain/repositories/user_repository.dart';
 import '../../domain/services/achievement_service.dart';
+import 'search_page.dart';
 import 'theme_dex_page.dart';
 
 enum _DexMode { theme, district, time }
@@ -34,6 +35,35 @@ class _CollectionPageState extends State<CollectionPage> {
   void initState() {
     super.initState();
     _data = _load();
+  }
+
+  Widget _searchButton() {
+    return CupertinoButton(
+      padding: EdgeInsets.zero,
+      minimumSize: const Size(0, 0),
+      onPressed: () => Navigator.of(context).push(
+        CupertinoPageRoute(
+          builder: (_) => const CollectionSearchPage(),
+        ),
+      ),
+      child: Container(
+        width: 44,
+        height: 44,
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: AppColors.divider.withValues(alpha: 0.6),
+            width: 0.6,
+          ),
+        ),
+        child: const Icon(
+          CupertinoIcons.search,
+          color: AppColors.textPrimary,
+          size: 18,
+        ),
+      ),
+    );
   }
 
   Future<_CollectionData> _load() async {
@@ -76,13 +106,21 @@ class _CollectionPageState extends State<CollectionPage> {
                     AppSpacing.lg,
                     AppSpacing.md,
                   ),
-                  child: Column(
+                  child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('我的圖鑑', style: AppTextStyles.eyebrow),
-                      const SizedBox(height: 6),
-                      Text('${d.user.city}收集進度',
-                          style: AppTextStyles.heroTitle),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('我的圖鑑', style: AppTextStyles.eyebrow),
+                            const SizedBox(height: 6),
+                            Text('${d.user.city}收集進度',
+                                style: AppTextStyles.heroTitle),
+                          ],
+                        ),
+                      ),
+                      _searchButton(),
                     ],
                   ),
                 ),
