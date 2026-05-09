@@ -43,15 +43,13 @@ class _CreateFragmentPageState extends State<CreateFragmentPage> {
   String get _autoWeather => '多雲 23°C';
   String get _autoMetro => '中山站 4 號出口 · 200m';
 
-  late Future<List<CityTheme>> _themesFuture;
+  Future<List<CityTheme>>? _themesFuture;
 
   @override
-  void initState() {
-    super.initState();
-    _themesFuture = _loadThemes();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _themesFuture ??= context.services.themes.all();
   }
-
-  Future<List<CityTheme>> _loadThemes() => context.services.themes.all();
 
   @override
   void dispose() {

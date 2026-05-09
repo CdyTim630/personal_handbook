@@ -9,8 +9,13 @@ import 'package:city_fragments/domain/models/city_fragment.dart';
 import 'package:city_fragments/domain/services/achievement_engine.dart';
 import 'package:city_fragments/domain/services/persona_service.dart';
 import 'package:city_fragments/features/collection/collection_page.dart';
+import 'package:city_fragments/features/collection/search_page.dart';
+import 'package:city_fragments/features/create_fragment/create_fragment_page.dart';
 import 'package:city_fragments/features/feed/feed_page.dart';
 import 'package:city_fragments/features/profile/profile_page.dart';
+import 'package:city_fragments/features/recap/recap_page.dart';
+import 'package:city_fragments/features/social/friends_page.dart';
+import 'package:city_fragments/features/social/want_to_go_page.dart';
 import 'package:city_fragments/features/today/today_page.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -150,6 +155,39 @@ void main() {
 
   testWidgets('ProfilePage mounts inside AppServicesScope', (tester) async {
     await tester.pumpWidget(_wrap(const ProfilePage()));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('CreateFragmentPage mounts inside AppServicesScope',
+      (tester) async {
+    await tester.pumpWidget(_wrap(const CreateFragmentPage()));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('CollectionSearchPage mounts inside AppServicesScope',
+      (tester) async {
+    await tester.pumpWidget(_wrap(const CollectionSearchPage()));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('RecapPage mounts inside AppServicesScope', (tester) async {
+    await tester.pumpWidget(_wrap(const RecapPage()));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('FriendsPage mounts inside AppServicesScope', (tester) async {
+    await tester.pumpWidget(_wrap(const FriendsPage()));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('WantToGoPage mounts inside AppServicesScope',
+      (tester) async {
+    await tester.pumpWidget(_wrap(const WantToGoPage()));
     await tester.pump();
     expect(tester.takeException(), isNull);
   });
