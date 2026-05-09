@@ -16,9 +16,13 @@ import '../../domain/models/app_user.dart';
 import '../../domain/models/city_fragment.dart';
 import '../../domain/models/city_task.dart';
 import '../../domain/models/city_theme.dart';
+import '../../data/mock/mock_task_packs.dart';
+import '../../domain/models/task_pack.dart';
 import '../../domain/services/achievement_service.dart';
 import '../create_fragment/create_fragment_page.dart';
 import '../fragment_detail/fragment_detail_page.dart';
+import '../task_packs/task_pack_browse_page.dart';
+import '../task_packs/task_pack_detail_page.dart';
 
 class TodayPage extends StatefulWidget {
   const TodayPage({super.key});
@@ -143,6 +147,38 @@ class _TodayPageState extends State<TodayPage> {
                         const SizedBox(width: AppSpacing.md),
                     itemBuilder: (_, i) =>
                         _ThemeBlockCard(theme: d.themes[i]),
+                  ),
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: SectionHeader(
+                  eyebrow: '由人策展',
+                  title: '任務包',
+                  action: '看全部',
+                  onAction: () {
+                    Navigator.of(context).push(
+                      CupertinoPageRoute(
+                        builder: (_) => const TaskPackBrowsePage(),
+                      ),
+                    );
+                  },
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: SizedBox(
+                  height: 130,
+                  child: ListView.separated(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.lg,
+                    ),
+                    scrollDirection: Axis.horizontal,
+                    itemCount: MockTaskPacks.all.length,
+                    separatorBuilder: (_, _) =>
+                        const SizedBox(width: AppSpacing.md),
+                    itemBuilder: (_, i) {
+                      final pack = MockTaskPacks.all[i];
+                      return _TaskPackTile(pack: pack);
+                    },
                   ),
                 ),
               ),
@@ -527,6 +563,95 @@ class _ThemeBlockCard extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _TaskPackTile extends StatelessWidget {
+  final TaskPack pack;
+  const _TaskPackTile({required this.pack});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: () => Navigator.of(context).push(
+        CupertinoPageRoute(
+          builder: (_) => TaskPackDetailPage(pack: pack),
+        ),
+      ),
+      child: Container(
+        width: 220,
+        padding: const EdgeInsets.all(AppSpacing.md),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              pack.color.withValues(alpha: 0.18),
+              pack.color.withValues(alpha: 0.06),
+            ],
+          ),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          border: Border.all(
+            color: pack.color.withValues(alpha: 0.20),
+            width: 0.8,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(7),
+                  decoration: BoxDecoration(
+                    color: pack.color,
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                  ),
+                  child:
+                      Icon(pack.icon, color: AppColors.surface, size: 14),
+                ),
+                const Spacer(),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: pack.isFree
+                        ? AppColors.success.withValues(alpha: 0.18)
+                        : AppColors.surface,
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                    border: pack.isFree
+                        ? null
+                        : Border.all(color: pack.color, width: 0.8),
+                  ),
+                  child: Text(
+                    pack.price.display,
+                    style: AppTextStyles.tag.copyWith(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      color: pack.isFree ? AppColors.success : pack.color,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const Spacer(),
+            Text(
+              pack.name,
+              style: AppTextStyles.cardTitle.copyWith(fontSize: 15),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            const SizedBox(height: 2),
+            Text(
+              pack.tagline,
+              style: AppTextStyles.caption,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ),
       ),
     );
   }
