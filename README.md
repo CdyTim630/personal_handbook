@@ -135,20 +135,28 @@ fragment photos. Row-level security on `city_fragments.visibility`.
 
 ## What's next (not in this branch)
 
-Queued for `product-logic-v1`:
+Queued for next branch (`device-integration-v1` or similar):
 
-- Achievement engine (theme levels, district medals, time-of-day, streak,
-  rarity, social).
-- City persona derived from behaviour, not hardcoded.
-- Recap views (week / month / year-on-year, "上週你在中山收集了 3 個碎
-  片，要回看嗎？").
-- Search & filter inside collection (主題 / 行政區 / 時間 / 隱私 / 未整
-  理). Inbox for unfinished fragments.
-- Quick-capture screen with real `image_picker` + `geolocator` once
-  permissions are green-lit.
+- Real camera + geolocator: drop in `image_picker` and `geolocator`,
+  wire iOS / Android permission descriptors, replace the mock
+  `_imageUrl` URL with a local file path.
 - Notifications: weather-aware, low-frequency, opt-in late.
-- Task packs as a paid surface (大稻埕午後散步包, 雨天台北包…).
-- Friend graph + DM-light interactions ("下次帶我去").
+- Real Taipei GeoJSON: replace the bounding-box polygons in
+  `taipei_districts.dart` with the open-data shapefile.
+- Real persistence: drop in `SupabaseFragmentRepository` next to
+  `MockFragmentRepository` (see "Pulling in a real backend" below).
+- i18n: extract zh-TW strings to ARB files; the app currently
+  hardcodes Traditional Chinese throughout.
+
+Already shipped on `product-logic-v1`:
+
+- Achievement engine (theme/district/time/behavior badges + streak).
+- City persona derived from behavior (11 personas with reason text).
+- Recap (week / month / year-on-year ±7 days).
+- Search + filter + inbox.
+- Task packs (4 mock packs, 2 free / 2 paid).
+- Friend graph + want-to-go list + co-task model.
+- PNG export via RepaintBoundary + share_plus.
 
 ## Conventions
 

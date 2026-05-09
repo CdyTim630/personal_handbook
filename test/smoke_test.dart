@@ -1,10 +1,13 @@
 import 'package:city_fragments/app/app.dart';
 import 'package:city_fragments/core/app_services.dart';
 import 'package:city_fragments/data/repositories/mock_fragment_repository.dart';
+import 'package:city_fragments/data/repositories/mock_social_repository.dart';
 import 'package:city_fragments/data/repositories/mock_task_repository.dart';
 import 'package:city_fragments/data/repositories/mock_theme_repository.dart';
 import 'package:city_fragments/data/repositories/mock_user_repository.dart';
 import 'package:city_fragments/domain/models/city_fragment.dart';
+import 'package:city_fragments/domain/services/achievement_engine.dart';
+import 'package:city_fragments/domain/services/persona_service.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -60,5 +63,64 @@ void main() {
     expect(s.themes, isA<MockThemeRepository>());
     expect(s.tasks, isA<MockTaskRepository>());
     expect(s.users, isA<MockUserRepository>());
+    expect(s.social, isA<MockSocialRepository>());
+  });
+
+  test('AchievementEngine derives non-trivial snapshot from mock data',
+      () async {
+    final s = AppServices.mock();
+    final mine = await s.fragments.mine();
+    final themes = await s.themes.all();
+    final snap = AchievementEngine.compute(
+      myFragments: mine,
+      themes: themes,
+      now: DateTime(2026, 5, 9),
+    );
+    expect(snap.totalFragments, mine.length);
+    expect(snap.themeProgress, isNotEmpty);
+    expect(snap.behaviorBadges.length, greaterThanOrEqualTo(10));
+    expect(snap.totalBadgeCount, snap.behaviorBadges.length);
+    // Some districts should have >0 fragments given the mock data.
+    expect(snap.districtProgress, isNotEmpty);
+    expect(snap.districtProgress.first.count, greaterThan(0));
+  });
+
+  test('PersonaService returns a stable persona for empty + populated',
+      () async {
+    final s = AppServices.mock();
+    final mine = await s.fragments.mine();
+    final themes = await s.themes.all();
+
+    final emptySnap = AchievementEngine.compute(
+      myFragments: const [],
+      themes: themes,
+      now: DateTime(2026, 5, 9),
+    );
+    expect(PersonaService.derive(emptySnap).id, 'newcomer');
+
+    final fullSnap = AchievementEngine.compute(
+      myFragments: mine,
+      themes: themes,
+      now: DateTime(2026, 5, 9),
+    );
+    expect(PersonaService.derive(fullSnap).name, isNotEmpty);
+  });
+
+  test('SocialRepository toggles follow + persists want-to-go', () async {
+    final s = AppServices.mock();
+    final friends = await s.social.friends();
+    final firstId = friends.first.id;
+    final wasFollowing = friends.first.iAmFollowing;
+    await s.social.toggleFollow(firstId);
+    final after = await s.social.friends();
+    expect(after.firstWhere((f) => f.id == firstId).iAmFollowing,
+        !wasFollowing);
+
+    final beforeWtg = (await s.social.wantToGo()).length;
+    await s.social.addToWantToGo('f99', note: 'test');
+    expect((await s.social.wantToGo()).length, beforeWtg + 1);
+    expect(await s.social.isInWantToGo('f99'), isTrue);
+    await s.social.removeFromWantToGo('f99');
+    expect(await s.social.isInWantToGo('f99'), isFalse);
   });
 }

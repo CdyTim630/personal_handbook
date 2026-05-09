@@ -5,19 +5,69 @@ import 'package:intl/intl.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../../core/utils/boundary_export.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_chip.dart';
 import '../../data/mock/mock_themes.dart';
 import '../../domain/models/city_fragment.dart';
 
-class FragmentShareCardPage extends StatelessWidget {
+class FragmentShareCardPage extends StatefulWidget {
   final CityFragment fragment;
   const FragmentShareCardPage({super.key, required this.fragment});
 
   @override
+  State<FragmentShareCardPage> createState() =>
+      _FragmentShareCardPageState();
+}
+
+class _FragmentShareCardPageState extends State<FragmentShareCardPage> {
+  final _boundaryKey = GlobalKey();
+  bool _busy = false;
+
+  Future<void> _save() async {
+    setState(() => _busy = true);
+    final path = await captureBoundaryToFile(_boundaryKey,
+        fileNamePrefix: 'fragment_${widget.fragment.id}');
+    if (!mounted) return;
+    setState(() => _busy = false);
+    showCupertinoDialog(
+      context: context,
+      builder: (ctx) => CupertinoAlertDialog(
+        title: const Text('已儲存'),
+        content: Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(
+            path == null
+                ? '無法儲存，請再試一次。'
+                : '已輸出 PNG：\n$path',
+            textAlign: TextAlign.center,
+          ),
+        ),
+        actions: [
+          CupertinoDialogAction(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('好'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _share() async {
+    setState(() => _busy = true);
+    final path = await captureBoundaryToFile(_boundaryKey,
+        fileNamePrefix: 'fragment_${widget.fragment.id}');
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (path == null) return;
+    await sharePng(path,
+        text: '一個城市碎片：${widget.fragment.title} · 來自城市碎片');
+  }
+
+  @override
   Widget build(BuildContext context) {
     final df = DateFormat('yyyy.MM.dd');
-    final themes = fragment.themeIds.map(MockThemes.byId).toList();
+    final themes = widget.fragment.themeIds.map(MockThemes.byId).toList();
 
     return CupertinoPageScaffold(
       backgroundColor: AppColors.ink,
@@ -47,8 +97,7 @@ class FragmentShareCardPage extends StatelessWidget {
                   child: AspectRatio(
                     aspectRatio: 9 / 16,
                     child: RepaintBoundary(
-                      // RepaintBoundary lets future implementation export
-                      // the card to PNG via context.findRenderObject().
+                      key: _boundaryKey,
                       child: Container(
                         decoration: BoxDecoration(
                           color: AppColors.surface,
@@ -70,9 +119,9 @@ class FragmentShareCardPage extends StatelessWidget {
                               child: Stack(
                                 fit: StackFit.expand,
                                 children: [
-                                  if (fragment.imageUrl != null)
+                                  if (widget.fragment.imageUrl != null)
                                     CachedNetworkImage(
-                                      imageUrl: fragment.imageUrl!,
+                                      imageUrl: widget.fragment.imageUrl!,
                                       fit: BoxFit.cover,
                                       placeholder: (_, _) => Container(
                                           color: AppColors.primarySoft),
@@ -127,7 +176,7 @@ class FragmentShareCardPage extends StatelessWidget {
                                           ),
                                         ),
                                         Text(
-                                          fragment.title,
+                                          widget.fragment.title,
                                           style: AppTextStyles.heroTitle
                                               .copyWith(
                                             color: AppColors.surface,
@@ -149,7 +198,7 @@ class FragmentShareCardPage extends StatelessWidget {
                                       CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      fragment.description,
+                                      widget.fragment.description,
                                       style: AppTextStyles.body,
                                       maxLines: 4,
                                       overflow: TextOverflow.ellipsis,
@@ -193,7 +242,7 @@ class FragmentShareCardPage extends StatelessWidget {
                                                 CrossAxisAlignment.start,
                                             children: [
                                               Text(
-                                                fragment.userDisplayName,
+                                                widget.fragment.userDisplayName,
                                                 style: AppTextStyles.caption
                                                     .copyWith(
                                                   fontWeight:
@@ -203,7 +252,7 @@ class FragmentShareCardPage extends StatelessWidget {
                                                 ),
                                               ),
                                               Text(
-                                                '${fragment.district} · ${df.format(fragment.createdAt)}',
+                                                '${widget.fragment.district} · ${df.format(widget.fragment.createdAt)}',
                                                 style: AppTextStyles.caption,
                                               ),
                                             ],
@@ -227,12 +276,12 @@ class FragmentShareCardPage extends StatelessWidget {
                 children: [
                   Expanded(
                     child: AppButton(
-                      text: '存到相簿',
+                      text: _busy ? '輸出中…' : '存到檔案',
                       icon: CupertinoIcons.square_arrow_down,
                       style: AppButtonStyle.outlined,
                       fullWidth: true,
                       color: AppColors.surface,
-                      onPressed: () {},
+                      onPressed: _busy ? null : _save,
                     ),
                   ),
                   const SizedBox(width: AppSpacing.md),
@@ -241,7 +290,7 @@ class FragmentShareCardPage extends StatelessWidget {
                       text: '分享',
                       icon: CupertinoIcons.share,
                       fullWidth: true,
-                      onPressed: () {},
+                      onPressed: _busy ? null : _share,
                     ),
                   ),
                 ],

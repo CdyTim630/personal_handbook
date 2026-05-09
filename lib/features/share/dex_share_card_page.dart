@@ -4,12 +4,13 @@ import 'package:flutter/cupertino.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../../core/utils/boundary_export.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/city_illustration.dart';
 import '../../domain/models/app_user.dart';
 import '../../domain/models/city_fragment.dart';
 
-class DexShareCardPage extends StatelessWidget {
+class DexShareCardPage extends StatefulWidget {
   final AppUser user;
   final List<CityFragment> highlights;
 
@@ -18,6 +19,49 @@ class DexShareCardPage extends StatelessWidget {
     required this.user,
     required this.highlights,
   });
+
+  @override
+  State<DexShareCardPage> createState() => _DexShareCardPageState();
+}
+
+class _DexShareCardPageState extends State<DexShareCardPage> {
+  final _boundaryKey = GlobalKey();
+  bool _busy = false;
+
+  Future<void> _save() async {
+    setState(() => _busy = true);
+    final path = await captureBoundaryToFile(_boundaryKey,
+        fileNamePrefix: 'dex_${widget.user.id}');
+    if (!mounted) return;
+    setState(() => _busy = false);
+    showCupertinoDialog(
+      context: context,
+      builder: (ctx) => CupertinoAlertDialog(
+        title: const Text('已儲存'),
+        content: Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(path == null ? '無法儲存。' : '已輸出 PNG：\n$path',
+              textAlign: TextAlign.center),
+        ),
+        actions: [
+          CupertinoDialogAction(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('好'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _share() async {
+    setState(() => _busy = true);
+    final path = await captureBoundaryToFile(_boundaryKey,
+        fileNamePrefix: 'dex_${widget.user.id}');
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (path == null) return;
+    await sharePng(path, text: '${widget.user.displayName}的台北 · 城市碎片');
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -48,6 +92,7 @@ class DexShareCardPage extends StatelessWidget {
                   child: AspectRatio(
                     aspectRatio: 9 / 16,
                     child: RepaintBoundary(
+                      key: _boundaryKey,
                       child: Container(
                         decoration: BoxDecoration(
                           color: AppColors.surface,
@@ -107,7 +152,7 @@ class DexShareCardPage extends StatelessWidget {
                                   ),
                                   const SizedBox(height: 6),
                                   Text(
-                                    '${user.displayName}的台北',
+                                    '${widget.user.displayName}的台北',
                                     style:
                                         AppTextStyles.heroTitle.copyWith(
                                       color: AppColors.surface,
@@ -117,27 +162,27 @@ class DexShareCardPage extends StatelessWidget {
                                   const Spacer(),
                                   _statRow(
                                     label: '城市碎片',
-                                    value: '${user.fragmentCount}',
+                                    value: '${widget.user.fragmentCount}',
                                   ),
                                   _statRow(
                                     label: '解鎖行政區',
                                     value:
-                                        '${user.unlockedDistricts} / ${user.totalDistricts}',
+                                        '${widget.user.unlockedDistricts} / ${widget.user.totalDistricts}',
                                   ),
                                   _statRow(
                                     label: '本週人格',
-                                    value: user.cityPersona,
+                                    value: widget.user.cityPersona,
                                   ),
                                   _statRow(
                                     label: '連續探索',
-                                    value: '${user.streakDays} 天',
+                                    value: '${widget.user.streakDays} 天',
                                   ),
                                   const SizedBox(height: AppSpacing.lg),
-                                  if (highlights.isNotEmpty)
+                                  if (widget.highlights.isNotEmpty)
                                     SizedBox(
                                       height: 64,
                                       child: Row(
-                                        children: highlights
+                                        children: widget.highlights
                                             .take(4)
                                             .map((f) => Expanded(
                                                   child: Padding(
@@ -238,21 +283,21 @@ class DexShareCardPage extends StatelessWidget {
                 children: [
                   Expanded(
                     child: AppButton(
-                      text: '存到相簿',
+                      text: _busy ? '輸出中…' : '存到檔案',
                       icon: CupertinoIcons.square_arrow_down,
                       style: AppButtonStyle.outlined,
                       fullWidth: true,
                       color: AppColors.surface,
-                      onPressed: () {},
+                      onPressed: _busy ? null : _save,
                     ),
                   ),
                   const SizedBox(width: AppSpacing.md),
                   Expanded(
                     child: AppButton(
-                      text: '分享連結',
-                      icon: CupertinoIcons.link,
+                      text: '分享',
+                      icon: CupertinoIcons.share,
                       fullWidth: true,
-                      onPressed: () {},
+                      onPressed: _busy ? null : _share,
                     ),
                   ),
                 ],
